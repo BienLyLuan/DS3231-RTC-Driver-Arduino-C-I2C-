@@ -1,6 +1,6 @@
 # DS3231 RTC Driver – Arduino (I2C, viết từ thanh ghi)
 
-Driver C++ tự viết cho IC thời gian thực **DS3231**, giao tiếp **I2C** trực tiếp ở mức thanh ghi (không dùng thư viện RTClib), chạy trên **Arduino Uno**. Đọc/ghi ngày giờ dạng BCD, xử lý lỗi bằng mã trả về `enum class`, chia tầng rõ ràng (Wire → thanh ghi → chuyển đổi BCD → API ngày giờ).
+Driver C++ kham khảo cho IC thời gian thực **DS3231**, giao tiếp **I2C** trực tiếp ở mức thanh ghi (không dùng thư viện RTClib), chạy trên **Arduino Uno**. Đọc/ghi ngày giờ dạng BCD, xử lý lỗi bằng mã trả về `enum class`, chia tầng rõ ràng (Wire → thanh ghi → chuyển đổi BCD → API ngày giờ).
 
 > *A register-level, layered I2C driver for the DS3231 RTC written from the datasheet, with typed error codes and BCD conversion – no third-party RTC library.*
 
