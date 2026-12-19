@@ -128,23 +128,6 @@ MCU giao tiếp với DS3231 qua 2 dây SCL và SDA:
 - `INTCN = 0` – chế độ SQW: xuất sóng vuông, tần số chọn bằng hai bit `RS2:RS1`.
 - `INTCN = 1` – chế độ INT: chân kích hoạt khi thanh ghi thời gian khớp thanh ghi báo thức (và báo thức đó đang được bật).
 
-## Cách chạy
-
-1. Mở `DS3231/DS3231.ino` bằng Arduino IDE (3 file nằm cùng thư mục sketch).
-2. Chọn board **Arduino Uno**, đúng cổng COM, nạp code.
-3. Mở Serial Monitor ở **9600 baud**.
-
-Sketch đặt thời gian ban đầu `2026-12-16 18:33:00` trong `setup()`, sau đó in thời gian mỗi giây:
-
-```
-Dat set time thanh cong
-2026-12-16 18:33:01
-2026-12-16 18:33:02
-2026-12-16 18:33:03
-```
-
-> Lưu ý: vì `setDateTime()` nằm trong `setup()`, mỗi lần reset board thời gian sẽ bị đặt lại về giá trị trên. Muốn giữ giờ bằng pin, nạp một lần để set giờ rồi comment dòng đó và nạp lại.
-
 ## Cấu trúc thư mục
 
 ```
@@ -158,14 +141,6 @@ DS3231-RTC-Driver/
 │   └── *.png                     # Hình trích từ datasheet và sơ đồ tham khảo
 └── README.md
 ```
-
-## Hướng phát triển
-
-- Hỗ trợ chế độ 12h (AM/PM) và bit Century
-- Kiểm tra cờ OSF (Oscillator Stop Flag) để biết RTC có từng mất nguồn
-- Báo thức Alarm 1/2 + ngắt INT trên chân Arduino
-- Cấu hình SQW (1 Hz, 1.024 kHz, 4.096 kHz, 8.192 kHz)
-- Đọc nhiệt độ từ thanh ghi `0x11–0x12`
 
 ## Tài liệu tham khảo
 
