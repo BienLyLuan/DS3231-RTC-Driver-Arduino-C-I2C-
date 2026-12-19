@@ -1,10 +1,12 @@
 # DS3231 RTC Driver – Arduino (I2C, viết từ thanh ghi)
 
-Driver C++ kham khảo cho IC thời gian thực **DS3231**, giao tiếp **I2C** trực tiếp ở mức thanh ghi (không dùng thư viện RTClib), chạy trên **Arduino Uno**. Đọc/ghi ngày giờ dạng BCD, xử lý lỗi bằng mã trả về `enum class`, chia tầng rõ ràng (Wire → thanh ghi → chuyển đổi BCD → API ngày giờ).
+Driver C++ tham khảo cho IC thời gian thực **DS3231**, giao tiếp **I2C** trực tiếp ở mức thanh ghi (không dùng thư viện RTClib), chạy trên **Arduino Uno**. Đọc/ghi ngày giờ dạng BCD, xử lý lỗi bằng mã trả về `int8_t`, chia tầng rõ ràng (Wire → thanh ghi → chuyển đổi BCD → API ngày giờ).
 
-> *A register-level, layered I2C driver for the DS3231 RTC written from the datasheet, with typed error codes and BCD conversion – no third-party RTC library.*
+> *A register-level, layered I2C driver for the DS3231 RTC written from the datasheet, with integer error codes and BCD conversion – no third-party RTC library.*
 
 ![Serial Monitor](docs/serial_monitor.png)
+
+*Serial Monitor: kiểm tra chuyển đổi BCD với mọi giá trị 0..99 (`bcd2dec(dec2bcd(i)) == i`), sau đó đọc thời gian từ DS3231 mỗi giây.*
 
 ---
 
@@ -13,9 +15,17 @@ Driver C++ kham khảo cho IC thời gian thực **DS3231**, giao tiếp **I2C**
 - Đặt thời gian (`setDateTime`) và đọc thời gian (`getDateTime`) qua 7 thanh ghi `0x00–0x06`
 - Đọc/ghi nhiều thanh ghi liên tiếp nhờ cơ chế tự tăng con trỏ thanh ghi của DS3231
 - Repeated START (`endTransmission(false)`) khi đọc, không nhả bus giữa pha ghi địa chỉ và pha đọc
-- Mã lỗi rõ ràng: `OK`, `ERR_INVALID_ARG`, `ERR_SHORT_READ`, `ERR_WIRE_FAIL`
+- Mã lỗi trả về kiểu `int8_t`:
+
+  | Giá trị | Ý nghĩa |
+  |---|---|
+  | `0` | Thành công |
+  | `-1` | Tham số sai (`buf` là `nullptr` hoặc `len` = 0) |
+  | `-2` | Đọc thiếu byte (chip trả về ít hơn số byte yêu cầu) |
+  | `-3` | Lỗi bus I2C (`endTransmission()` khác 0, VD: không có ACK) |
+
 - Kiểm tra con trỏ `nullptr`, độ dài 0, xả buffer khi đọc thiếu byte
-- Hỗ trợ truyền vào bus `TwoWire` bất kỳ và địa chỉ tùy chọn (mặc định `Wire`, `0x68`)
+- Viết dạng hàm C thuần (không dùng class), dùng bus `Wire` mặc định và địa chỉ `0x68`
 
 ## Phần cứng
 
@@ -30,6 +40,10 @@ Driver C++ kham khảo cho IC thời gian thực **DS3231**, giao tiếp **I2C**
 | GND | GND |
 | SDA | A4 |
 | SCL | A5 |
+
+![Sơ đồ nguyên lý tham khảo](docs/schematic_reference.png)
+
+*Sơ đồ nguyên lý tham khảo của module DS3231: điện trở kéo lên 10 kΩ cho SDA/SCL, pin CR1220 ở VBAT, tụ lọc ở VCC.*
 
 ## Kiến trúc driver
 
@@ -65,9 +79,17 @@ START → [0x68 | W] → [reg] → Repeated START → [0x68 | R] → data[0..len
 | 0x05 | Tháng | `0x1F` (bỏ bit Century) |
 | 0x06 | Năm (00–99) | – |
 
+![Timekeeping Registers](docs/timekeeping_registers.png)
+
+*Datasheet Figure 1: bản đồ thanh ghi của DS3231. Driver dùng 7 thanh ghi đầu `00h–06h`; các bit 12/24, AM/PM và Century bị bỏ qua bằng mask.*
+
 ## Tìm hiểu phần cứng DS3231 (từ datasheet)
 
 ### Block diagram – các cụm chức năng
+
+![Block Diagram](docs/block_diagram.png)
+
+*Datasheet: Block Diagram của DS3231.*
 
 **1. Cụm nguồn – `VCC`, `VBAT`, `GND` → `POWER CONTROL`**
 VCC là nguồn chính, VBAT là pin dự phòng. Khối Power Control tự động chọn nguồn để nuôi hệ thống, nên khi mất VCC đồng hồ vẫn tiếp tục chạy bằng pin.
@@ -88,6 +110,10 @@ MCU giao tiếp với DS3231 qua 2 dây SCL và SDA:
 - `RST`: đã có sẵn pull-up bên trong nên không cần gắn thêm.
 
 ### Lưu ý khi thiết kế mạch
+
+![Pin Description](docs/pin_description.png)
+
+*Datasheet: Pin Description.*
 
 | Chân | Lưu ý |
 |---|---|
@@ -125,10 +151,11 @@ Dat set time thanh cong
 DS3231-RTC-Driver/
 ├── DS3231/
 │   ├── DS3231.ino          # Sketch demo: set giờ, in ra Serial mỗi 1 s
-│   ├── DS3231Driver.h      # Khai báo class, struct, mã lỗi, địa chỉ & mask
-│   └── DS3231Driver.cpp    # Cài đặt driver 4 tầng
+│   ├── DS3231Driver_2.h    # Khai báo struct, hàm, địa chỉ & mask
+│   └── DS3231Driver_2.cpp  # Cài đặt driver 4 tầng
 ├── docs/
-│   └── serial_monitor.png
+│   ├── serial_monitor.png        # Kết quả chạy
+│   └── *.png                     # Hình trích từ datasheet và sơ đồ tham khảo
 └── README.md
 ```
 

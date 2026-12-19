@@ -1,7 +1,6 @@
 #include <Wire.h>
-#include "DS3231Driver.h"
+#include "DS3231Driver_2.h"
 
-DS3231Driver rtc(Wire);
 RTCDateTime dt;
 unsigned long lastPrint = 0;
 
@@ -16,7 +15,7 @@ void setup() {
   Wire.begin();
 
   RTCDateTime initTime = {0, 33, 18, 4, 16, 12, 26};
-  if (rtc.setDateTime(initTime) != DS3231Err::OK) {
+  if (setDateTime(initTime) != 0) {
     Serial.println("Set time error");
   }
 
@@ -27,7 +26,7 @@ void loop() {
   if (millis() - lastPrint >= 1000) {
     lastPrint = millis();
 
-    if (rtc.getDateTime(dt) != DS3231Err::OK) {
+    if (getDateTime(dt) != 0) {
       Serial.println("Read error");
       return;
     }
